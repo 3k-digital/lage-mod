@@ -1,0 +1,5 @@
+{
+  "name": "lage",
+  "owner": { "name": "3k-digital" },
+  "plugins": [{ "name": "lage", "source": "./" }]
+}
