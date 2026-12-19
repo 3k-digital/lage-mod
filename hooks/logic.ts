@@ -38,7 +38,7 @@ export function isGitCommand(cmd: string): boolean {
 // Prompt-cache TTL of this setup (1h; drops to 5 min in usage overage).
 export const TTL_MS = 3_600_000
 
-export const STREAM_WIDTH = 12
+export const STREAM_WIDTH = 6
 
 export type Layout = 'wide' | 'stacked' | 'tight'
 
@@ -113,7 +113,7 @@ export function coldLabel(idleMs: number): string {
   return `kalt ${fmtIdle(idleMs)}`
 }
 
-export const CONTEXT_WIDTH = 8
+export const CONTEXT_WIDTH = 4
 const LEVELS = ['⡀', '⣀', '⣄', '⣤', '⣦', '⣶', '⣷', '⣿'] // 1 to 8 dots of a cell
 
 export function fillColor(percent: number): string {
@@ -140,7 +140,7 @@ export function contextBar(percent: number | null, frame: number, width = CONTEX
   }))
 }
 
-export const LIMIT_DOTS = 10
+export const LIMIT_DOTS = 5 // 20 % per dot
 const DOT = '•'
 
 export function limitName(kind: string): string {

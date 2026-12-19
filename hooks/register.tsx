@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { RepoInfo } from '../types'
 import { detailSvg, schemeOf, sectionsOf } from './detail'
 import type { DetailData, Scheme } from './detail'
-import { cacheLeft, cacheStream, coldLabel, CONTEXT_WIDTH, contextBar, countWorktrees, extraBranches, focusLine, forScheme, isGitCommand, layoutOf, LIMIT_DOTS, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, STREAM_WIDTH, toLimits, TONE_COLOR, TTL_MS } from './logic'
+import { cacheLeft, cacheStream, coldLabel, CONTEXT_WIDTH, contextBar, countWorktrees, extraBranches, focusLine, forScheme, isGitCommand, layoutOf, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, STREAM_WIDTH, toLimits, TONE_COLOR, TTL_MS } from './logic'
 
 const TICK_MS = 15 * 1000
 // Frame of the cache stream; frames only run while the cache is warm.
@@ -170,7 +170,7 @@ export const register: Register = on => {
     const layout = layoutOf(columns)
     const cold = left !== null && left <= 0
     const theme = await read($, scheme)
-    const stream = forScheme(cacheStream(left, f, TTL_MS, layout === 'wide' ? STREAM_WIDTH : 6), theme)
+    const stream = forScheme(cacheStream(left, f, TTL_MS, layout === 'wide' ? STREAM_WIDTH : STREAM_WIDTH / 2), theme)
     const minutes = cacheLeft(left)
     const bar = forScheme(contextBar(fill, f, layout === 'wide' ? CONTEXT_WIDTH : CONTEXT_WIDTH / 2), theme)
     // Narrow bands keep the alarms and drop the plain Br/Wt counts
@@ -207,7 +207,7 @@ export const register: Register = on => {
             <Box key={`limit-${l.kind}`} gap={1} flexShrink={0}>
               <Text dimColor>{limitName(l.kind)}</Text>
               <Box key={`limit-${l.kind}-dots`}>
-                {forScheme(limitDots(l.percentUsed, layout === 'wide' ? LIMIT_DOTS : 5), theme).map((r, i) => <Text key={`limit-${l.kind}-${i}`} color={r.color}>{r.text}</Text>)}
+                {forScheme(limitDots(l.percentUsed), theme).map((r, i) => <Text key={`limit-${l.kind}-${i}`} color={r.color}>{r.text}</Text>)}
               </Box>
               <Text key={`limit-${l.kind}-percent`} dimColor>{limitPercent(l.percentUsed)}</Text>
             </Box>

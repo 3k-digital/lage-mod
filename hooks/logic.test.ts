@@ -50,22 +50,22 @@ const text = (runs: { text: string }[]) => runs.map(r => r.text).join('')
 const H = 60 * 60_000
 
 test('cacheStream: a full hour is one dense green run that moves on each frame', () => {
-  const a = cacheStream(H, 0, H)
+  const a = cacheStream(H, 0, H, 12)
   expect(a).toHaveLength(1)
   expect(a[0]!.color).toBe('#00d4ff')
   expect(text(a)).toMatch(/^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{12}$/)
   // shifted one cell left
-  expect(text(cacheStream(H, 1, H)).slice(0, 11)).toBe(text(a).slice(1))
-  expect(cacheStream(H, 7, H)).toEqual(cacheStream(H, 7, H))
+  expect(text(cacheStream(H, 1, H, 12)).slice(0, 11)).toBe(text(a).slice(1))
+  expect(cacheStream(H, 7, H, 12)).toEqual(cacheStream(H, 7, H, 12))
 })
 
 test('cacheStream: the used share of the hour drains into the dim track on the right', () => {
   // 45 of 60 min left: 9 live cells, 3 track cells
-  const runs = cacheStream(45 * 60_000, 0, H)
+  const runs = cacheStream(45 * 60_000, 0, H, 12)
   expect(text(runs)).toMatch(/^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{9}⣀{3}$/)
   expect(runs[runs.length - 1]).toEqual({ text: '⣀⣀⣀', color: 'subtle' })
   // 20 min left: 4 live cells
-  expect(text(cacheStream(20 * 60_000, 0, H))).toMatch(/^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{4}⣀{8}$/)
+  expect(text(cacheStream(20 * 60_000, 0, H, 12))).toMatch(/^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{4}⣀{8}$/)
 })
 
 test('cacheStream: near expiry the stream gets gaps and flickers, yellow from 30 min, red from 10 min', () => {
@@ -73,17 +73,17 @@ test('cacheStream: near expiry the stream gets gaps and flickers, yellow from 30
   let gaps = 0
   let flicker = 0
   for (let f = 0; f < 50; f++) {
-    const runs = cacheStream(60_000, f, 60_000)
+    const runs = cacheStream(60_000, f, 60_000, 12)
     expect(text(runs)).toHaveLength(12)
     gaps += (text(runs).match(/ /g) ?? []).length
     flicker += runs.filter(r => r.color === 'subtle').length
   }
   expect(gaps).toBeGreaterThan(100)
   expect(flicker).toBeGreaterThan(10)
-  expect(cacheStream(31 * 60_000, 0, H)[0]!.color).toBe('#00d4ff')
-  expect(cacheStream(20 * 60_000, 0, H)[0]!.color).toBe('#facc15')
-  expect(cacheStream(9 * 60_000, 0, 9 * 60_000).some(r => r.color === '#ff5c7a')).toBe(true)
-  expect(cacheStream(60_000, 0, 60_000).every(r => r.color === '#ff5c7a' || r.color === 'subtle')).toBe(true)
+  expect(cacheStream(31 * 60_000, 0, H, 12)[0]!.color).toBe('#00d4ff')
+  expect(cacheStream(20 * 60_000, 0, H, 12)[0]!.color).toBe('#facc15')
+  expect(cacheStream(9 * 60_000, 0, 9 * 60_000, 12).some(r => r.color === '#ff5c7a')).toBe(true)
+  expect(cacheStream(60_000, 0, 60_000, 12).every(r => r.color === '#ff5c7a' || r.color === 'subtle')).toBe(true)
 })
 
 test('cacheLeft: whole minutes left, nothing while cold', () => {
@@ -94,41 +94,45 @@ test('cacheLeft: whole minutes left, nothing while cold', () => {
 })
 
 test('cacheStream: expired or cold leaves the same few dim remnants', () => {
-  const gone = cacheStream(0, 3, H)
+  const gone = cacheStream(0, 3, H, 12)
   expect(gone).toEqual([{ text: ' ⠂   ⠐⠁   ⠈ ', color: 'subtle' }])
-  expect(cacheStream(-5, 99, H)).toEqual(gone)
-  expect(cacheStream(null, 0, H)).toEqual(gone)
+  expect(cacheStream(-5, 99, H, 12)).toEqual(gone)
+  expect(cacheStream(null, 0, H, 12)).toEqual(gone)
 })
 
 test('contextBar: only the dim track before the first reading', () => {
-  expect(contextBar(null, 5)).toEqual([{ text: '⣀⣀⣀⣀⣀⣀⣀⣀', color: 'subtle' }])
+  expect(contextBar(null, 5, 8)).toEqual([{ text: '⣀⣀⣀⣀⣀⣀⣀⣀', color: 'subtle' }])
 })
 
 test('contextBar: full cells, a filling head and a dot running ahead', () => {
   // 40 % of 64 steps = 26: three full cells, head of 2 dots
-  const a = contextBar(40, 0)
+  const a = contextBar(40, 0, 8)
   expect(text(a)).toBe('⣿⣿⣿⡀⣀⣀⣀⣀')
   expect(a[0]).toEqual({ text: '⣿⣿⣿⡀⣀', color: '#00d4ff' })
-  expect(text(contextBar(40, 1))).toBe('⣿⣿⣿⣀⣀⣀⣀⣀')
+  expect(text(contextBar(40, 1, 8))).toBe('⣿⣿⣿⣀⣀⣀⣀⣀')
   // the lit dot moves one cell on per frame and wraps
-  expect(contextBar(40, 1)).toContainEqual({ text: '⣀', color: 'subtle' })
-  expect(contextBar(40, 4)[0]).toEqual({ text: '⣿⣿⣿⡀⣀', color: '#00d4ff' })
-  expect(contextBar(40, 3).at(-1)).toEqual({ text: '⣀', color: '#00d4ff' })
+  expect(contextBar(40, 1, 8)).toContainEqual({ text: '⣀', color: 'subtle' })
+  expect(contextBar(40, 4, 8)[0]).toEqual({ text: '⣿⣿⣿⡀⣀', color: '#00d4ff' })
+  expect(contextBar(40, 3, 8).at(-1)).toEqual({ text: '⣀', color: '#00d4ff' })
+})
+
+test('contextBar: four cells by default', () => {
+  expect(text(contextBar(0, 0))).toHaveLength(4)
 })
 
 test('contextBar: colour by fill, full bar without track', () => {
-  expect(contextBar(60, 0)[0]!.color).toBe('#facc15')
-  expect(contextBar(100, 7)).toEqual([{ text: '⣿⣿⣿⣿⣿⣿⣿⣿', color: '#ff5c7a' }])
-  expect(text(contextBar(0, 2))).toHaveLength(8)
+  expect(contextBar(60, 0, 8)[0]!.color).toBe('#facc15')
+  expect(contextBar(100, 7, 8)).toEqual([{ text: '⣿⣿⣿⣿⣿⣿⣿⣿', color: '#ff5c7a' }])
+  expect(text(contextBar(0, 2, 8))).toHaveLength(8)
   // a narrow band asks for four cells: 50 % is two full cells, then the track
   expect(text(contextBar(50, 1, 4))).toBe('⣿⣿⣀⣀')
   expect(contextBar(null, 0, 4)).toEqual([{ text: '⣀⣀⣀⣀', color: 'subtle' }])
 })
 
-test('cacheStream: a narrower width gives fewer cells, 12 stays the default', () => {
-  expect(text(cacheStream(H, 0, H, 6))).toHaveLength(6)
-  expect(text(cacheStream(H, 0, H))).toHaveLength(12)
-  expect(text(cacheStream(null, 0, H, 6))).toHaveLength(6)
+test('cacheStream: a narrower width gives fewer cells, 6 stays the default', () => {
+  expect(text(cacheStream(H, 0, H, 3))).toHaveLength(3)
+  expect(text(cacheStream(H, 0, H))).toHaveLength(6)
+  expect(text(cacheStream(null, 0, H, 3))).toHaveLength(3)
 })
 
 test('layoutOf: wide from 78 columns, stacked from 42, else tight', () => {
@@ -176,14 +180,14 @@ test('toLimits orders seven_day, five_hour, rest', () => {
   expect(toLimits([{ kind: 'spend_limit', percentUsed: 1 }, { kind: 'five_hour', percentUsed: 2 }]).map(l => l.kind)).toEqual(['five_hour', 'spend_limit'])
 })
 
-test('limitDots: ten dots by usage like the fold-out, coloured by how scarce, the rest dim', () => {
-  expect(limitDots(40)).toEqual([{ text: '••••', color: '#ff7300' }, { text: '••••••', color: 'subtle' }])
-  expect(limitDots(60)[0]!.color).toBe('#facc15')
-  expect(limitDots(87)).toEqual([{ text: '•••••••••', color: '#ff5c7a' }, { text: '•', color: 'subtle' }])
-  expect(limitDots(0)).toEqual([{ text: '••••••••••', color: 'subtle' }])
-  expect(limitDots(130)).toEqual([{ text: '••••••••••', color: '#ff5c7a' }])
-  // a narrow band asks for five
-  expect(limitDots(40, 5)).toEqual([{ text: '••', color: '#ff7300' }, { text: '•••', color: 'subtle' }])
+test('limitDots: dots by usage like the fold-out, coloured by how scarce, the rest dim', () => {
+  expect(limitDots(40, 10)).toEqual([{ text: '••••', color: '#ff7300' }, { text: '••••••', color: 'subtle' }])
+  expect(limitDots(60, 10)[0]!.color).toBe('#facc15')
+  expect(limitDots(87, 10)).toEqual([{ text: '•••••••••', color: '#ff5c7a' }, { text: '•', color: 'subtle' }])
+  expect(limitDots(0, 10)).toEqual([{ text: '••••••••••', color: 'subtle' }])
+  expect(limitDots(130, 10)).toEqual([{ text: '••••••••••', color: '#ff5c7a' }])
+  // the band default is five, 20 % per dot
+  expect(limitDots(40)).toEqual([{ text: '••', color: '#ff7300' }, { text: '•••', color: 'subtle' }])
 })
 
 test('limitPercent rounds and clamps', () => {

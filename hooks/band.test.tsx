@@ -35,8 +35,8 @@ test('repo deviations join the row, in theme colours', async ($, on) => {
   })
   const ui = await $.ui.mount({ plugin: 'lage', surface: 'desktop', ...BAND })
   await ui.redraw()
-  // 55 of 60 min left: eleven calm green braille cells, one used cell of dim track, minutes left
-  expect((await ui.find({ type: 'Text', text: /^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{11}$/ }))?.props.color).toBe('#00d4ff')
+  // 55 of 60 min left: six calm green braille cells (the band is six wide), minutes left
+  expect((await ui.find({ type: 'Text', text: /^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{6}$/ }))?.props.color).toBe('#00d4ff')
   expect((await ui.find({ type: 'Text', text: '⣀' }))?.props.color).toBe('subtle')
   expect(await ui.find({ type: 'Text', text: '55m' })).toBeDefined()
   expect(await ui.find({ key: 'context-bar' })).toBeDefined()
@@ -59,16 +59,16 @@ test('repo deviations join the row, in theme colours', async ($, on) => {
   await ui.unmount()
 })
 
-test('a narrow band halves the stream to six cells and the context bar to four', async ($, on) => {
+test('a narrow band halves the stream to three cells and the context bar to two', async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   given(on, { lastHitAt: 1_000_000 - 10 * 60_000, context: 100 })
   const ui = await $.ui.mount({ plugin: 'lage', surface: 'desktop', ...BAND, props: { ...BAND.props, bodyColumns: 60 } })
   await ui.redraw()
-  // 50 of 60 min left: five live cells and one track cell
-  expect((await ui.find({ type: 'Text', text: /^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{5}$/ }))?.props.color).toBe('#00d4ff')
-  // a full context is four red cells, not eight
-  expect((await ui.find({ type: 'Text', text: '⣿⣿⣿⣿' }))?.props.color).toBe('#ff5c7a')
-  expect(await ui.find({ type: 'Text', text: '⣿⣿⣿⣿⣿⣿⣿⣿' })).toBeUndefined()
+  // 50 of 60 min left: three live cells
+  expect((await ui.find({ type: 'Text', text: /^[⣿⣷⣯⣟⡿⢿⣻⣽⣾]{3}$/ }))?.props.color).toBe('#00d4ff')
+  // a full context is two red cells, not four
+  expect((await ui.find({ type: 'Text', text: '⣿⣿' }))?.props.color).toBe('#ff5c7a')
+  expect(await ui.find({ type: 'Text', text: '⣿⣿⣿⣿' })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -82,10 +82,10 @@ test('7D and 5H sit in the row as dots with a percent, and the row never grows i
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: '7D' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: '5H' })).toBeDefined()
-  // ten dots as in the fold-out: four orange and six dim for 40, nine red for 87
-  expect((await ui.find({ type: 'Text', text: '••••' }))?.props.color).toBe('#ff7300')
-  expect((await ui.find({ type: 'Text', text: '••••••' }))?.props.color).toBe('subtle')
-  expect((await ui.find({ type: 'Text', text: '•••••••••' }))?.props.color).toBe('#ff5c7a')
+  // five dots, 20 % each: two orange and three dim for 40, four red for 87
+  expect((await ui.find({ type: 'Text', text: '••' }))?.props.color).toBe('#ff7300')
+  expect((await ui.find({ type: 'Text', text: '•••' }))?.props.color).toBe('subtle')
+  expect((await ui.find({ type: 'Text', text: '••••' }))?.props.color).toBe('#ff5c7a')
   expect((await ui.find({ type: 'Text', text: '40%' }))?.props.dimColor).toBe(true)
   expect((await ui.find({ type: 'Text', text: '87%' }))?.props.dimColor).toBe(true)
   // a growing row would stretch down the column band
@@ -93,7 +93,7 @@ test('7D and 5H sit in the row as dots with a percent, and the row never grows i
   await ui.unmount()
 })
 
-test('a narrow band shortens the limit dots to five', async ($, on) => {
+test('a narrow band keeps five limit dots', async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   given(on, { limits: [{ kind: 'seven_day', percentUsed: 40, resetsAt: null }] })
   const ui = await $.ui.mount({ plugin: 'lage', surface: 'desktop', ...BAND, props: { ...BAND.props, bodyColumns: 60 } })
