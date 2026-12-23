@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { RepoInfo } from '../types'
 import { detailSvg, schemeOf, sectionsOf } from './detail'
 import type { DetailData, Scheme } from './detail'
-import { cacheLeft, cacheStream, coldLabel, CONTEXT_WIDTH, contextBar, countWorktrees, extraBranches, focusLine, forScheme, isGitCommand, layoutOf, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, STREAM_WIDTH, toLimits, TONE_COLOR, TTL_MS } from './logic'
+import { cacheLeft, cacheStream, coldLabel, CONTEXT_WIDTH, contextBar, contextFill, countWorktrees, extraBranches, focusLine, forScheme, isGitCommand, layoutOf, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, STREAM_WIDTH, toLimits, TONE_COLOR, TTL_MS } from './logic'
 
 const TICK_MS = 15 * 1000
 // Frame of the cache stream; frames only run while the cache is warm.
@@ -87,12 +87,15 @@ async function frame($: EngineInterface) {
   if (shown < hit + TTL_MS) await update($, now, () => t)
 }
 
+// The plain figures measure against the model's window; only the breakdown knows a smaller
+// auto-compact window, so ask for it (estimated locally, no API call)
 async function refreshContext($: EngineInterface) {
   try {
-    const u = await $.session.usage()
-    await update($, context, () => u.context.percent ?? null)
+    const u = await $.session.usage({ breakdown: 'summary' })
+    const next = contextFill(u.context)
+    await update($, context, () => next?.percent ?? null)
     await update($, limits, () => toLimits(u.rateLimits))
-    await update($, tokens, () => (u.context.tokens === undefined ? null : { tokens: u.context.tokens, window: u.context.window }))
+    await update($, tokens, () => (next === null ? null : { tokens: next.tokens, window: next.window }))
   } catch {
     // no usage, no context figure
   }
@@ -152,6 +155,14 @@ export const register: Register = on => {
 
     return r
   })
+
+  // The auto-compact window lives in the settings and can change mid-session
+  on('classic.ConfigChange', async ($, e, next) => {
+    const r = await next(e)
+    void refreshContext($)
+
+    return r
+  }).catch(($, e, next) => next(e))
 
   // One row above the prompt: cache, repo deviations, context. Desktop only, yields to a survey.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -242,10 +253,8 @@ export const register: Register = on => {
   // The engine pushes the context fill whenever it moves
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('context')) {
-      const p = e.context.percent ?? null
-      await update($, context, () => p)
-      const t = e.context.tokens
-      await update($, tokens, () => (t === undefined ? null : { tokens: t, window: e.context.window }))
+      // The pushed percent is against the model's window, see refreshContext
+      await refreshContext($)
     }
     if (e.changed.includes('rateLimits')) {
       await update($, limits, () => toLimits(e.rateLimits))
@@ -281,7 +290,10 @@ export const register: Register = on => {
   // The model can change between turns (/model), so read it again at each main-thread end
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
-    if (e.agentId === undefined) void refreshModel($)
+    if (e.agentId === undefined) {
+      void refreshModel($)
+      void refreshContext($)
+    }
 
     return r
   })

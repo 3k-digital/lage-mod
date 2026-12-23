@@ -120,6 +120,15 @@ export function fillColor(percent: number): string {
   return percent >= 80 ? BRAND.error : percent >= 50 ? BRAND.warning : BRAND.pulse
 }
 
+// Tokens against the window the session really has: the auto-compact window when one is
+// set, else the model's. Null before the first response.
+export function contextFill(c: { tokens?: number; window: number; breakdown?: { rawMaxTokens: number } }): { tokens: number; window: number; percent: number } | null {
+  if (c.tokens === undefined) return null
+  const window = c.breakdown?.rawMaxTokens || c.window
+  if (window <= 0) return null
+  return { tokens: c.tokens, window, percent: Math.min(100, Math.round((c.tokens / window) * 100)) }
+}
+
 // Context fill as a braille bar: full cells, a head cell that keeps filling up to its
 // level, and a lit dot running ahead along the dim track; only the track before the first reading.
 // A narrow band asks for half the width.

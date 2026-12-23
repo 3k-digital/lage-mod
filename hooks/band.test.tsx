@@ -59,6 +59,26 @@ test('repo deviations join the row, in theme colours', async ($, on) => {
   await ui.unmount()
 })
 
+test('a smaller auto-compact window sets the percent, after a measurement and after a settings change', async ($, on) => {
+  mock.clock(on, { now: 1_000_000 })
+  let rawMaxTokens = 400_000
+  const context = { tokens: 200_000, window: 1_000_000, percent: 20 }
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { ...context, breakdown: { rawMaxTokens } }, rateLimits: [] } as never,
+  }))
+  on('classic.ConfigChange', () => ({}))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  const ui = await $.ui.mount({ plugin: 'lage', surface: 'desktop', ...BAND })
+  await $.session.measure({ context, rateLimits: [], changed: ['context'] })
+  await ui.redraw()
+  expect(await ui.find({ type: 'Text', text: '50%' })).toBeDefined()
+  rawMaxTokens = 500_000
+  await $.classic.ConfigChange({ source: 'user_settings' })
+  await ui.redraw()
+  expect(await ui.find({ type: 'Text', text: '40%' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('a narrow band halves the stream to three cells and the context bar to two', async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   given(on, { lastHitAt: 1_000_000 - 10 * 60_000, context: 100 })

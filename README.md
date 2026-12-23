@@ -5,7 +5,7 @@ Ein Claude-Code-Mod: eine Zeile über dem Prompt der Claude-Desktop-App (Code-Ta
 - den Prompt-Cache als ablaufenden Datenstrom mit Restminuten, danach wie lange er schon kalt ist,
 - die Nutzungslimits (7D, 5H) als Punkte mit Prozent,
 - Abweichungen im Git-Repo: ungepushte Commits (Cm), zusätzliche Branches (Br) und Worktrees (Wt),
-- die Kontext-Füllung als Balken rechts.
+- die Kontext-Füllung als Balken rechts, gemessen am eingestellten Auto-Compact-Fenster (z. B. 400k), sonst am Fenster des Modells.
 
 Ein kleiner Pfeil klappt eine Detailansicht aus: Cache, Limits mit Reset-Zeit, Branches, Worktrees, ungepushte Commits, Projektfokus und Modell.
 

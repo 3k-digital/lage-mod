@@ -1,5 +1,5 @@
 import { test, expect } from 'claude-code/testing'
-import { cacheLeft, coldLabel, cacheStream, contextBar, countWorktrees, extraBranches, fmtIdle, focusLine, forScheme, isGitCommand, layoutOf, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, toLimits } from './logic'
+import { cacheLeft, coldLabel, cacheStream, contextBar, contextFill, countWorktrees, extraBranches, fmtIdle, focusLine, forScheme, isGitCommand, layoutOf, limitDots, limitName, limitPercent, markDots, markRest, parseWorktrees, repoMarks, repoRows, toLimits } from './logic'
 
 const base = { ahead: 0, stateAgeDays: 1, branches: null, worktrees: null, branchNames: [], worktreeList: [], unpushed: [] }
 
@@ -98,6 +98,14 @@ test('cacheStream: expired or cold leaves the same few dim remnants', () => {
   expect(gone).toEqual([{ text: ' ⠂   ⠐⠁   ⠈ ', color: 'subtle' }])
   expect(cacheStream(-5, 99, H, 12)).toEqual(gone)
   expect(cacheStream(null, 0, H, 12)).toEqual(gone)
+})
+
+test('contextFill measures against the auto-compact window, else the model window', () => {
+  expect(contextFill({ tokens: 200_000, window: 1_000_000, breakdown: { rawMaxTokens: 400_000 } })).toEqual({ tokens: 200_000, window: 400_000, percent: 50 })
+  expect(contextFill({ tokens: 200_000, window: 1_000_000, breakdown: { rawMaxTokens: 500_000 } })?.percent).toBe(40)
+  expect(contextFill({ tokens: 200_000, window: 1_000_000 })?.percent).toBe(20)
+  expect(contextFill({ tokens: 450_000, window: 1_000_000, breakdown: { rawMaxTokens: 400_000 } })?.percent).toBe(100)
+  expect(contextFill({ window: 1_000_000 })).toBeNull()
 })
 
 test('contextBar: only the dim track before the first reading', () => {
